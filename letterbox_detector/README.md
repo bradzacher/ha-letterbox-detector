@@ -59,3 +59,8 @@ three-frame hold, so a brief lid plus a satchel over it still
 notifies. The tall-lid area floor is 30,000, and logs now include the
 near-open count and why a tall-lid decision failed.
 
+
+v1.4.3 (1 Dec 2026) adds a `keep_watches` option (default 3). After each
+watch, on startup, and hourly, only the newest N timestamped folders
+under `/share/letterbox/watches/` are kept. An in-progress watch folder
+is never deleted, and files inside retained folders are left intact.

@@ -12,7 +12,7 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /usr/src/letterbox
-COPY letterbox.py main.py ./
+COPY letterbox.py main.py watch_prune.py ./
 RUN mkdir -p /etc/services.d/letterbox
 COPY run-s6.sh /etc/services.d/letterbox/run
 RUN chmod +x /etc/services.d/letterbox/run

@@ -1,5 +1,5 @@
 name: Letterbox Detector
-version: "1.4.2"
+version: "1.4.3"
 slug: letterbox_detector
 description: >
   Idles until a Front Gate person, face, lock, package, or motion
@@ -33,6 +33,7 @@ options:
     - binary_sensor.front_gate_is_dark
   log_level: info
   rtsp_url: ""
+  keep_watches: 3
 schema:
   camera_entity: str
   protect_host: str
@@ -44,3 +45,4 @@ schema:
     - str
   log_level: list(debug|info|warning|error)
   rtsp_url: password
+  keep_watches: int(0,)

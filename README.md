@@ -47,6 +47,10 @@ Defaults match the original Front Gate install.
 - `trigger_entities` — entities that start a watch (person, motion,
   smart detection, lock access, package, and `is_dark`)
 - `log_level`
+- `keep_watches` — how many finished watch folders to keep under
+  `/share/letterbox/watches/` (default 3). Older timestamped folders
+  are deleted after each watch, on startup, and hourly. An in-progress
+  watch is never deleted.
 
 A test event `letterbox_detector_test` with `action: watch` or
 `action: replay` can start a window or replay a clip or JPEGs under
@@ -54,6 +58,16 @@ A test event `letterbox_detector_test` with `action: watch` or
 on.
 
 ## Changelog
+
+### 1.4.3 (1 Dec 2026)
+
+Adds watch-folder retention. `/share/letterbox/watches/` kept every past
+window and grew by about 2 GB a day. The add-on now keeps only the newest
+`keep_watches` folders (default 3), pruning after each watch, on startup,
+and hourly. Only directories named `YYYYMMDD-HHMMSS` directly under that
+path are removed. The folder of an in-progress watch is never deleted,
+and files inside retained folders are left intact.
+
 
 ### 1.4.2 (27 Nov 2026)
 

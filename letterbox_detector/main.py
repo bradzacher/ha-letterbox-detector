@@ -25,6 +25,7 @@ import cv2
 import numpy as np
 
 from letterbox import LetterboxDetector
+from watch_prune import prune_watch_folders
 
 OPTIONS_PATH = Path("/data/options.json")
 REF_PATH = Path("/data/closed_reference.jpg")
@@ -62,6 +63,7 @@ WATCH_LOG_KEEP = 20
 WATCH_LOG_MAX_BYTES = 80 * 1024 * 1024
 SHARE_LETTERBOX = Path("/share/letterbox")
 SHARE_WATCH_ROOT = SHARE_LETTERBOX / "watches"
+SHARE_PRUNE_INTERVAL = 3600
 WATCH_NEAR_KEEP = 20
 REF_PATH_NIGHT = Path("/data/closed_reference_night.jpg")
 NIGHT_MEAN = 50.0
@@ -261,6 +263,11 @@ def export_watches() -> None:
         log.warning("export watches failed: %s", type(exc).__name__)
 
 
+def prune_share_watches(keep: int, protect: Optional[str] = None) -> tuple[int, int]:
+    """Drop old /share/letterbox/watches folders, keeping the newest keep."""
+    return prune_watch_folders(SHARE_WATCH_ROOT, keep, protect=protect)
+
+
 def _read_image(path: Path):
     if not path.exists():
         return None
@@ -375,7 +382,8 @@ class WatchController:
 class WatchLog:
     """Save per-frame scores and a few JPEGs for each watch window."""
 
-    def __init__(self):
+    def __init__(self, keep_watches: int = 3):
+        self.keep_watches = keep_watches
         self.dir: Optional[Path] = None
         self._fh = None
         self._last_frame = None
@@ -492,6 +500,7 @@ class WatchLog:
             pass
         log.info("watch log saved %s frames=%s", self.dir.name, self._n)
         export_watches()
+        prune_share_watches(self.keep_watches, protect=self.dir.name)
         self.dir = None
         self._last_frame = None
         self._best_area_frame = None
@@ -771,6 +780,7 @@ def run() -> None:
     min_area = int(opts.get("min_area") or 50000)
     sharp_min = float(opts.get("sharp_min") or 5.0)
     watch_seconds = int(opts.get("watch_seconds") or 90)
+    keep_watches = int(opts["keep_watches"]) if opts.get("keep_watches") is not None else 3
     triggers = opts.get("trigger_entities") or list(DEFAULT_TRIGGERS)
     if isinstance(triggers, str):
         triggers = [t.strip() for t in triggers.split(",") if t.strip()]
@@ -782,13 +792,14 @@ def run() -> None:
     token = _supervisor_token()
     log.info(
         "starting detector camera=%s triggers=%s watch_seconds=%s hold_frames=%s "
-        "min_area=%s sharp_min=%s ha_base=%s token_set=%s token_len=%s",
+        "min_area=%s sharp_min=%s keep_watches=%s ha_base=%s token_set=%s token_len=%s",
         camera_entity,
         triggers,
         watch_seconds,
         hold_frames,
         min_area,
         sharp_min,
+        keep_watches,
         _ha_base(),
         bool(token),
         len(token),
@@ -798,9 +809,14 @@ def run() -> None:
         hold_frames=hold_frames, min_area=min_area, sharp_min=sharp_min
     )
     maybe_load_reference(det)
-    export_watches()
     watch = WatchController(watch_seconds)
-    watch_log = WatchLog()
+    watch_log = WatchLog(keep_watches=keep_watches)
+    # Free accumulated /share watches first (this can be tens of GB), then
+    # export the latest /data logs and prune again so only `keep` remain.
+    prune_share_watches(keep_watches)
+    export_watches()
+    prune_share_watches(keep_watches)
+    last_share_prune = time.time()
 
     def common_attrs(extra: dict) -> dict:
         return {
@@ -966,7 +982,17 @@ def run() -> None:
             source = "rtsp"
             log.info("using RTSP after %s ms", rtsp_ms)
 
+    def maybe_hourly_share_prune() -> None:
+        nonlocal last_share_prune
+        now = time.time()
+        if now - last_share_prune < SHARE_PRUNE_INTERVAL:
+            return
+        protect = watch_log.dir.name if watch_log.dir is not None else None
+        prune_share_watches(keep_watches, protect=protect)
+        last_share_prune = time.time()
+
     while True:
+        maybe_hourly_share_prune()
         # Handle a replay test without publishing opened=on.
         replay = watch.take_replay()
         if replay:
