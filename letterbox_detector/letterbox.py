@@ -21,6 +21,10 @@ above a closed lid, sharpness at least TALL_SHARP_MIN, still inside
 the localization and left-area headlights/global-wash guards) also
 counts, so a brief lid plus a parcel over it can still reach the hold
 (27 Nov 2026 13:11 ACDT miss).
+
+v1.5.0-beta can also score the lid crop with a small ONNX model.
+detector_mode stays "rules" unless the add-on options say otherwise.
+See decide.py.
 """
 
 from __future__ import annotations
@@ -96,6 +100,13 @@ class FrameScore:
     tall: bool = False
     reasons: list[str] = field(default_factory=list)
     tall_reasons: list[str] = field(default_factory=list)
+    # Filled in by decide.apply_detector_mode. Defaults keep the rule
+    # path identical when no classifier ran.
+    classifier_p: Optional[float] = None
+    classifier_open: Optional[bool] = None
+    decision_mode: str = "rules"
+    suppress_near: bool = False
+    force_near: bool = False
 
     @property
     def global_illum(self) -> bool:
@@ -322,6 +333,10 @@ class LetterboxDetector:
 
     def is_near_open(self, score: FrameScore) -> bool:
         """True when a non-open frame should still extend an open streak."""
+        if score.suppress_near:
+            return False
+        if score.force_near and not score.open_frame:
+            return True
         return (
             not score.open_frame
             and score.area >= NEAR_MIN_AREA
@@ -374,6 +389,9 @@ class LetterboxDetector:
             "reasons": score.reasons,
             "tall": score.tall,
             "tall_reasons": score.tall_reasons,
+            "classifier_p": score.classifier_p,
+            "classifier_open": score.classifier_open,
+            "decision_mode": score.decision_mode,
         }
 
     def feed(self, bgr: np.ndarray) -> dict:

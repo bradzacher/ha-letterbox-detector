@@ -1,0 +1,7 @@
+# Training only. The add-on image does not install these.
+# The runtime dependency is onnxruntime on CPU, installed by the Dockerfile.
+numpy
+opencv-python-headless
+torch
+onnx
+onnxruntime
