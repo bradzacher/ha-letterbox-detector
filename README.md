@@ -8,7 +8,7 @@ about a second (three frames at 3 fps).
 
 The default detector is deterministic: a closed-lid reference image plus
 the lid's dark vertical residual, with guards so headlights and global
-lighting washes are rejected. v1.5.0-beta can also run a small local
+lighting washes are rejected. v1.5.0 can also run a small local
 classifier on a crop of the lid. That path stays off until
 `detector_mode` or `classifier_shadow` is turned on.
 
@@ -78,7 +78,7 @@ Defaults match the original Front Gate install.
   land in `/share/letterbox/candidates/`. The sidecar `label` is null
   until someone sets `open` or `closed`.
 
-## Local classifier (1.5.0-beta)
+## Local classifier (1.5.0)
 
 The model is a small depthwise network on a fixed crop of the letterbox
 mouth (the right-hand side, from just above the plants to the bottom of
@@ -140,20 +140,19 @@ on.
 
 ## Changelog
 
-### 1.5.0-beta (1 Dec 2026)
+### 1.5.0 (1 Dec 2026)
 
-Optional local lid classifier, off by default. `detector_mode` is
-`rules` (unchanged alerts), `classifier`, or `hybrid` (rules propose,
-the model vetoes). `classifier_shadow` logs the model next to the rules
-without changing `binary_sensor.letterbox_opened`. Inference is ONNX
-Runtime on CPU, two threads, on a 128×128 crop of the lid. An optional
-`classifier_endpoint` can POST that crop to another machine; nothing
-here talks to the host GPU. `save_candidates` keeps a capped set of
-frames per watch for labelling. The 1 Dec shadow false positives are
-rejected by the shipped threshold and the labelled opens are detected.
-The labelled set is small, there is no night-time open in it, and the
-27 Nov 13:11 satchel frames were not available to score. Treat the mode
-switch as a trial. See `docs/classifier-eval.md`.
+Local lid classifier. `detector_mode` is `rules` (v1.4.3 alerts, the
+default), `classifier`, or `hybrid` (rules propose, the model vetoes).
+`classifier_shadow` logs the model next to the rules without changing
+`binary_sensor.letterbox_opened`. Inference is ONNX Runtime on CPU, two
+threads, on a 128×128 crop of the lid. An optional `classifier_endpoint`
+can POST that crop to another machine; nothing here talks to the host
+GPU. `save_candidates` keeps a capped set of frames per watch for
+labelling. The 1 Dec shadow false positives are rejected by the shipped
+threshold and the labelled opens are detected. The labelled set is
+small, there is no night-time open in it, and the 27 Nov 13:11 satchel
+frames were not available to score. See `docs/classifier-eval.md`.
 
 ### 1.4.3 (1 Dec 2026)
 

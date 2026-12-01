@@ -29,7 +29,7 @@ so misses can be diagnosed from File Editor or SSH.
 
 The default detector is deterministic (closed-reference residual plus
 the lid's straight dark vertical bar, with a cap so global lighting /
-headlights are rejected). v1.5.0-beta adds an optional local classifier
+headlights are rejected). v1.5.0 adds an optional local classifier
 on the lid crop. It does not run unless `detector_mode` or
 `classifier_shadow` asks for it.
 
@@ -67,9 +67,9 @@ watch, on startup, and hourly, only the newest N timestamped folders
 under `/share/letterbox/watches/` are kept. An in-progress watch folder
 is never deleted, and files inside retained folders are left intact.
 
-v1.5.0-beta adds `detector_mode` (`rules`, `classifier`, `hybrid`) and
-`classifier_shadow`. The default is still `rules`, so a trial does not
-change alerts until the mode is switched. Shadow mode logs the
+v1.5.0 adds `detector_mode` (`rules`, `classifier`, `hybrid`) and
+`classifier_shadow`. The default is still `rules`, so alerts do not
+change until the mode is switched. Shadow mode logs the
 classifier probability beside the rule score and does not change
 `binary_sensor.letterbox_opened`. `save_candidates` keeps a few frames
 per watch under `/share/letterbox/candidates/` (capped) so the labelled

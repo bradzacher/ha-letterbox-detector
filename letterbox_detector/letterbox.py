@@ -22,7 +22,7 @@ the localization and left-area headlights/global-wash guards) also
 counts, so a brief lid plus a parcel over it can still reach the hold
 (27 Nov 2026 13:11 ACDT miss).
 
-v1.5.0-beta can also score the lid crop with a small ONNX model.
+v1.5.0 can also score the lid crop with a small ONNX model.
 detector_mode stays "rules" unless the add-on options say otherwise.
 See decide.py.
 """

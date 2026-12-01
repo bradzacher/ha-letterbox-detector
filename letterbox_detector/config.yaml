@@ -1,5 +1,5 @@
 name: Letterbox Detector
-version: "1.5.0-beta"
+version: "1.5.0"
 slug: letterbox_detector
 description: >
   Idles until a Front Gate person, face, lock, package, or motion
@@ -34,7 +34,7 @@ options:
   log_level: info
   rtsp_url: ""
   keep_watches: 3
-  # rules is the v1.4.3 detector. classifier and hybrid are the beta.
+  # rules is the v1.4.3 detector. classifier uses the lid model; hybrid lets the rules propose and the model veto.
   detector_mode: rules
   classifier_shadow: false
   classifier_threads: 2
