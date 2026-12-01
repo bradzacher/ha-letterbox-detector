@@ -24,7 +24,10 @@ from urllib.parse import urlparse
 import cv2
 import numpy as np
 
+from candidates import CandidateStore
+from decide import apply_detector_mode
 from letterbox import LetterboxDetector
+from lid_classifier import classifier_from_options
 from watch_prune import prune_watch_folders
 
 OPTIONS_PATH = Path("/data/options.json")
@@ -63,6 +66,8 @@ WATCH_LOG_KEEP = 20
 WATCH_LOG_MAX_BYTES = 80 * 1024 * 1024
 SHARE_LETTERBOX = Path("/share/letterbox")
 SHARE_WATCH_ROOT = SHARE_LETTERBOX / "watches"
+SHARE_CANDIDATE_ROOT = SHARE_LETTERBOX / "candidates"
+CANDIDATE_ROOT = Path(os.environ.get("LETTERBOX_CANDIDATES", "/data/candidates"))
 SHARE_PRUNE_INTERVAL = 3600
 WATCH_NEAR_KEEP = 20
 REF_PATH_NIGHT = Path("/data/closed_reference_night.jpg")
@@ -440,7 +445,11 @@ class WatchLog:
             "positives": int(result.get("positives") or 0),
             "reasons": result.get("reasons") or [],
             "mean": round(_frame_mean(frame), 1) if frame is not None else None,
+            "decision_mode": result.get("decision_mode") or "rules",
         }
+        if result.get("classifier_p") is not None:
+            rec["classifier_p"] = round(float(result["classifier_p"]), 4)
+            rec["classifier_open"] = bool(result.get("classifier_open"))
         try:
             if self._fh:
                 self._fh.write(json.dumps(rec) + chr(10))
@@ -703,7 +712,52 @@ def _load_replay_frames(path: str) -> tuple[list, float, Optional[str]]:
     return frames, float(fps) or 3.0, None
 
 
-def replay_clip(path: str, det: LetterboxDetector, hold_frames: int) -> dict:
+def export_candidates() -> None:
+    """Copy the capped candidate folder onto /share for labelling."""
+    try:
+        if not CANDIDATE_ROOT.exists():
+            return
+        SHARE_LETTERBOX.mkdir(parents=True, exist_ok=True)
+        if SHARE_CANDIDATE_ROOT.exists():
+            shutil.rmtree(SHARE_CANDIDATE_ROOT)
+        shutil.copytree(CANDIDATE_ROOT, SHARE_CANDIDATE_ROOT)
+    except Exception as exc:
+        log.warning("export candidates failed: %s", type(exc).__name__)
+
+
+def decide_frame(det: LetterboxDetector, frame, clf, mode: str, use_classifier: bool) -> dict:
+    """Score one frame with the rules, then optionally the lid classifier.
+
+    ``use_classifier`` is true for classifier mode, hybrid mode, and
+    rules-mode shadow logging. Shadow logging passes mode ``rules``, so
+    the probability is recorded and the alert does not change.
+    """
+    score = det.score_frame(frame)
+    probability = None
+    if use_classifier and clf is not None and clf.ready:
+        verdict = clf.predict(frame)
+        if verdict is not None:
+            probability = verdict.p
+    open_th = clf.open_threshold if clf is not None else 0.5
+    near_th = clf.near_threshold if clf is not None else 0.35
+    apply_detector_mode(
+        score,
+        mode,
+        probability,
+        open_threshold=open_th,
+        near_threshold=near_th,
+    )
+    return det.consider_score(score, bgr=frame)
+
+
+def replay_clip(
+    path: str,
+    det: LetterboxDetector,
+    hold_frames: int,
+    clf=None,
+    mode: str = "rules",
+    use_classifier: bool = False,
+) -> dict:
     """Run the detector on a local clip or JPEG folder. Never publishes opened=on."""
     clip_frames, fps, err = _load_replay_frames(path)
     if err:
@@ -740,7 +794,7 @@ def replay_clip(path: str, det: LetterboxDetector, hold_frames: int) -> dict:
         log.warning("replay has no closed reference")
     for frame in clip_frames:
         i += 1
-        result = worker.feed(frame)
+        result = decide_frame(worker, frame, clf, mode, use_classifier)
         sec = (i - 1) / fps if fps else i
         if result["open_frame"]:
             opened.append(round(sec, 2))
@@ -763,6 +817,7 @@ def replay_clip(path: str, det: LetterboxDetector, hold_frames: int) -> dict:
         "last_open_s": None if not opened else opened[-1],
         "last_held_s": None if not held else held[-1],
         "elapsed_s": round(elapsed, 2),
+        "detector_mode": mode,
     }
     log.info("replay result %s", json.dumps(summary))
     return summary
@@ -790,9 +845,21 @@ def run() -> None:
             triggers.append(extra)
     triggers_set = set(triggers)
     token = _supervisor_token()
+    detector_mode = str(opts.get("detector_mode") or "rules").strip().lower()
+    if detector_mode not in ("rules", "classifier", "hybrid"):
+        detector_mode = "rules"
+    classifier_shadow = bool(opts.get("classifier_shadow"))
+    save_candidates = bool(opts.get("save_candidates", True))
+    candidate_keep = int(opts.get("candidate_keep") or 80)
+    clf = classifier_from_options(opts)
+    if detector_mode != "rules" and (clf is None or not clf.ready):
+        log.warning("detector_mode %s has no working classifier; using rules", detector_mode)
+        detector_mode = "rules"
+    use_classifier = bool(clf is not None and clf.ready and (detector_mode != "rules" or classifier_shadow))
     log.info(
         "starting detector camera=%s triggers=%s watch_seconds=%s hold_frames=%s "
-        "min_area=%s sharp_min=%s keep_watches=%s ha_base=%s token_set=%s token_len=%s",
+        "min_area=%s sharp_min=%s keep_watches=%s detector_mode=%s classifier_shadow=%s "
+        "classifier=%s ha_base=%s token_set=%s token_len=%s",
         camera_entity,
         triggers,
         watch_seconds,
@@ -800,6 +867,9 @@ def run() -> None:
         min_area,
         sharp_min,
         keep_watches,
+        detector_mode,
+        classifier_shadow,
+        "on" if use_classifier else "off",
         _ha_base(),
         bool(token),
         len(token),
@@ -811,10 +881,12 @@ def run() -> None:
     maybe_load_reference(det)
     watch = WatchController(watch_seconds)
     watch_log = WatchLog(keep_watches=keep_watches)
+    candidates = CandidateStore(CANDIDATE_ROOT, keep=candidate_keep) if save_candidates else None
     # Free accumulated /share watches first (this can be tens of GB), then
     # export the latest /data logs and prune again so only `keep` remain.
     prune_share_watches(keep_watches)
     export_watches()
+    export_candidates()
     prune_share_watches(keep_watches)
     last_share_prune = time.time()
 
@@ -956,6 +1028,9 @@ def run() -> None:
             },
         )
         publish_watching(False, {"first_frame_ms": first_frame_ms, "snapshot_ms": snapshot_ms, "rtsp_ms": rtsp_ms})
+        if candidates is not None and watch_log.dir is not None:
+            candidates.flush(watch_log.dir.name)
+            export_candidates()
         watch_log.close({
             "frames": frames_seen,
             "first_frame_ms": first_frame_ms,
@@ -1000,7 +1075,14 @@ def run() -> None:
                 summary = {"ok": False, "error": "clip_not_found", "path_name": Path(replay).name}
                 log.warning("replay clip missing")
             else:
-                summary = replay_clip(replay, det, hold_frames)
+                summary = replay_clip(
+                    replay,
+                    det,
+                    hold_frames,
+                    clf=clf,
+                    mode=detector_mode,
+                    use_classifier=use_classifier,
+                )
             publish_entity(
                 TEST_SENSOR_ID,
                 time.strftime("%Y-%m-%dT%H:%M:%S"),
@@ -1088,7 +1170,9 @@ def run() -> None:
                             watch_log.save_ref(frame)
                             log.info("closed reference established at start of watch")
 
-                result = det.feed(frame)
+                result = decide_frame(det, frame, clf, detector_mode, use_classifier)
+                if candidates is not None:
+                    candidates.consider(frame, result)
                 watch_log.record(
                     frame,
                     result,
@@ -1097,12 +1181,14 @@ def run() -> None:
                 )
                 # Log near-miss / open decisions so a future miss is diagnosable
                 # even if JPEG saving failed.
-                if result.get("open_frame") or result.get("state") or (
+                if result.get("open_frame") or result.get("state") or result.get("classifier_open") or (
                     (result.get("area") or 0) >= 25000 or (result.get("sharp") or 0) >= 4.0
                 ):
+                    clf_p = result.get("classifier_p")
                     log.info(
                         "frame %s open=%s held=%s near_open=%s near_count=%s positives=%s "
-                        "area=%s roi_frac=%s left=%s sharp=%.2f reasons=%s tall=%s tall_reasons=%s",
+                        "area=%s roi_frac=%s left=%s sharp=%.2f reasons=%s tall=%s tall_reasons=%s "
+                        "mode=%s clf_p=%s clf_open=%s",
                         frames_seen,
                         result.get("open_frame"),
                         result.get("state"),
@@ -1116,6 +1202,9 @@ def run() -> None:
                         result.get("reasons"),
                         result.get("tall"),
                         result.get("tall_reasons"),
+                        result.get("decision_mode"),
+                        None if clf_p is None else round(float(clf_p), 3),
+                        result.get("classifier_open"),
                     )
                 state = "on" if result["state"] else "off"
                 if watch.suppress_open_publish:
@@ -1136,7 +1225,11 @@ def run() -> None:
                         "first_frame_ms": first_frame_ms,
                         "snapshot_ms": snapshot_ms,
                         "rtsp_ms": rtsp_ms,
+                        "detector_mode": detector_mode,
                     }
+                    if result.get("classifier_p") is not None:
+                        extra["classifier_p"] = round(float(result["classifier_p"]), 4)
+                        extra["classifier_open"] = bool(result.get("classifier_open"))
                     ok = publish_opened(state, extra)
                     last_publish = now
                     if ok:

@@ -1,0 +1,236 @@
+{
+  "input_name": "image",
+  "output_name": "logit",
+  "input_size": 128,
+  "opset": 17,
+  "open_threshold": 0.85,
+  "near_threshold": 0.7,
+  "threads_default": 2,
+  "providers": [
+    "CPUExecutionProvider"
+  ],
+  "roi": [
+    0.48,
+    0.12,
+    1.0,
+    1.0
+  ],
+  "mean": [
+    0.5,
+    0.5,
+    0.5
+  ],
+  "std": [
+    0.25,
+    0.25,
+    0.25
+  ],
+  "train_events": [
+    "closed-day",
+    "closed-headlight",
+    "closed-night",
+    "closed-person",
+    "closed-shadow-nov23",
+    "closed-thumb",
+    "nov16-1707",
+    "nov17-0701",
+    "nov17-1345",
+    "nov17-2004",
+    "nov18-1337",
+    "nov21-1935",
+    "nov21-1949",
+    "nov23-1214",
+    "nov23-1613",
+    "nov26-1144",
+    "nov26-1847",
+    "nov27-1438",
+    "nov27-after",
+    "nov30-1058"
+  ],
+  "train_open": 16,
+  "train_closed": 27,
+  "eval_held_out": "dec1-shadow",
+  "train_open_p_min": 0.9698,
+  "train_closed_p_max": 0.7279,
+  "loo": [
+    {
+      "event": "nov17-1345",
+      "n": 2,
+      "min_p": 0.8840407729148865,
+      "max_p": 0.8963837027549744,
+      "probs": [
+        0.8964,
+        0.884
+      ],
+      "shadow_max_p": 0.7062717080116272,
+      "shadow_n_above_0_5": 34
+    },
+    {
+      "event": "nov16-1707",
+      "n": 3,
+      "min_p": 0.718472957611084,
+      "max_p": 0.9566791653633118,
+      "probs": [
+        0.93,
+        0.9567,
+        0.7185
+      ],
+      "shadow_max_p": 0.8958403468132019,
+      "shadow_n_above_0_5": 40
+    },
+    {
+      "event": "nov17-0701",
+      "n": 1,
+      "min_p": 0.7324588298797607,
+      "max_p": 0.7324588298797607,
+      "probs": [
+        0.7325
+      ],
+      "shadow_max_p": 0.8442134261131287,
+      "shadow_n_above_0_5": 38
+    },
+    {
+      "event": "nov17-2004",
+      "n": 1,
+      "min_p": 0.44550368189811707,
+      "max_p": 0.44550368189811707,
+      "probs": [
+        0.4455
+      ],
+      "shadow_max_p": 0.8333297371864319,
+      "shadow_n_above_0_5": 40
+    },
+    {
+      "event": "nov18-1337",
+      "n": 1,
+      "min_p": 0.7701578736305237,
+      "max_p": 0.7701578736305237,
+      "probs": [
+        0.7702
+      ],
+      "shadow_max_p": 0.7243477702140808,
+      "shadow_n_above_0_5": 36
+    },
+    {
+      "event": "nov21-1935",
+      "n": 1,
+      "min_p": 0.6762010455131531,
+      "max_p": 0.6762010455131531,
+      "probs": [
+        0.6762
+      ],
+      "shadow_max_p": 0.7693331837654114,
+      "shadow_n_above_0_5": 32
+    },
+    {
+      "event": "nov21-1949",
+      "n": 1,
+      "min_p": 0.9482976794242859,
+      "max_p": 0.9482976794242859,
+      "probs": [
+        0.9483
+      ],
+      "shadow_max_p": 0.8386346101760864,
+      "shadow_n_above_0_5": 41
+    },
+    {
+      "event": "nov23-1214",
+      "n": 1,
+      "min_p": 0.9798288941383362,
+      "max_p": 0.9798288941383362,
+      "probs": [
+        0.9798
+      ],
+      "shadow_max_p": 0.7840257287025452,
+      "shadow_n_above_0_5": 37
+    },
+    {
+      "event": "nov23-1613",
+      "n": 1,
+      "min_p": 0.9908745288848877,
+      "max_p": 0.9908745288848877,
+      "probs": [
+        0.9909
+      ],
+      "shadow_max_p": 0.8127077221870422,
+      "shadow_n_above_0_5": 37
+    },
+    {
+      "event": "nov26-1144",
+      "n": 1,
+      "min_p": 0.7783859968185425,
+      "max_p": 0.7783859968185425,
+      "probs": [
+        0.7784
+      ],
+      "shadow_max_p": 0.7108315229415894,
+      "shadow_n_above_0_5": 32
+    },
+    {
+      "event": "nov26-1847",
+      "n": 1,
+      "min_p": 0.936905026435852,
+      "max_p": 0.936905026435852,
+      "probs": [
+        0.9369
+      ],
+      "shadow_max_p": 0.8190263509750366,
+      "shadow_n_above_0_5": 38
+    },
+    {
+      "event": "nov27-1438",
+      "n": 1,
+      "min_p": 0.7890315651893616,
+      "max_p": 0.7890315651893616,
+      "probs": [
+        0.789
+      ],
+      "shadow_max_p": 0.7470494508743286,
+      "shadow_n_above_0_5": 33
+    },
+    {
+      "event": "nov30-1058",
+      "n": 1,
+      "min_p": 0.4655945599079132,
+      "max_p": 0.4655945599079132,
+      "probs": [
+        0.4656
+      ],
+      "shadow_max_p": 0.8181897401809692,
+      "shadow_n_above_0_5": 37
+    }
+  ],
+  "note": "CPU ONNX model for a 2-vCPU Home Assistant VM. 1 Dec shadow frames were not in the training split. The short leave-one-event-out fits are miscalibrated; loo_full refits the three required events for the full 36 epochs. The shipped file has seen every training event.",
+  "loo_full": [
+    {
+      "event": "nov17-1345",
+      "epochs": 36,
+      "p_min": 0.669,
+      "p_max": 0.981,
+      "shadow_max_p": 0.682,
+      "shadow_n_above_0_5": 1
+    },
+    {
+      "event": "nov16-1707",
+      "epochs": 36,
+      "p_min": 0.694,
+      "p_max": 0.997,
+      "shadow_max_p": 0.293,
+      "shadow_n_above_0_5": 0
+    },
+    {
+      "event": "nov27-1438",
+      "epochs": 36,
+      "p_min": 0.931,
+      "p_max": 0.931,
+      "shadow_max_p": 0.405,
+      "shadow_n_above_0_5": 0
+    }
+  ],
+  "nearest_closed_train": {
+    "file": "recorded-closed-170725-acdt.jpg",
+    "p": 0.757
+  },
+  "shipped_open_p_min": 0.97,
+  "dec1_max_p": 0.503
+}

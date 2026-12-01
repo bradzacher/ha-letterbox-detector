@@ -1,5 +1,5 @@
 name: Letterbox Detector
-version: "1.4.3"
+version: "1.5.0-beta"
 slug: letterbox_detector
 description: >
   Idles until a Front Gate person, face, lock, package, or motion
@@ -34,6 +34,14 @@ options:
   log_level: info
   rtsp_url: ""
   keep_watches: 3
+  # rules is the v1.4.3 detector. classifier and hybrid are the beta.
+  detector_mode: rules
+  classifier_shadow: false
+  classifier_threads: 2
+  classifier_endpoint: ""
+  classifier_endpoint_token: ""
+  save_candidates: true
+  candidate_keep: 80
 schema:
   camera_entity: str
   protect_host: str
@@ -46,3 +54,13 @@ schema:
   log_level: list(debug|info|warning|error)
   rtsp_url: password
   keep_watches: int(0,)
+  detector_mode: list(rules|classifier|hybrid)
+  classifier_shadow: bool
+  classifier_threads: int(1,4)
+  classifier_endpoint: str
+  classifier_endpoint_token: password
+  classifier_threshold: float?
+  classifier_near_threshold: float?
+  classifier_endpoint_timeout: float?
+  save_candidates: bool
+  candidate_keep: int(0,)
